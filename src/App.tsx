@@ -16,6 +16,10 @@ type Habit = {
 };
 type Entry = { id: string; habitId: string; label: string; amount: number; unit: string; note: string; date: string };
 type Goal = { id: string; title: string; area: string; progress: number; due: string };
+type Grade = { id:string; subject:string; value:number; max:number; date:string; type:string };
+type SportSession = { id:string; date:string; kind:string; minutes:number };
+type Tournament = { id:string; name:string; date:string; played:number; wins:number };
+type SkillProject = { id:string; title:string; area:string; progress:number; kind:string };
 
 const initialHabits: Habit[] = [
   { id:"sleep", name:"Sonno", category:"Benessere", unit:"ore", target:9, value:7.5, done:false, icon:"moon" },
@@ -77,6 +81,10 @@ export default function App() {
   const [habits,setHabits] = useState<Habit[]>(()=>readStorage("pd-habits",initialHabits));
   const [entries,setEntries] = useState<Entry[]>(()=>readStorage("pd-entries",[]));
   const [goals,setGoals] = useState<Goal[]>(()=>readStorage("pd-goals",initialGoals));
+  const [grades,setGrades] = useState<Grade[]>(()=>readStorage("pd-grades",[]));
+  const [sessions,setSessions] = useState<SportSession[]>(()=>readStorage("pd-sessions",[]));
+  const [tournaments,setTournaments] = useState<Tournament[]>(()=>readStorage("pd-tournaments",[]));
+  const [skills,setSkills] = useState<SkillProject[]>(()=>readStorage("pd-skills",[]));
   const [showAdd,setShowAdd] = useState(false);
   const [selectedHabit,setSelectedHabit] = useState("school");
   const [amount,setAmount] = useState("30");
@@ -86,6 +94,10 @@ export default function App() {
   useEffect(()=>{ localStorage.setItem("pd-habits",JSON.stringify(habits)); },[habits]);
   useEffect(()=>{ localStorage.setItem("pd-entries",JSON.stringify(entries)); },[entries]);
   useEffect(()=>{ localStorage.setItem("pd-goals",JSON.stringify(goals)); },[goals]);
+  useEffect(()=>{ localStorage.setItem("pd-grades",JSON.stringify(grades)); },[grades]);
+  useEffect(()=>{ localStorage.setItem("pd-sessions",JSON.stringify(sessions)); },[sessions]);
+  useEffect(()=>{ localStorage.setItem("pd-tournaments",JSON.stringify(tournaments)); },[tournaments]);
+  useEffect(()=>{ localStorage.setItem("pd-skills",JSON.stringify(skills)); },[skills]);
   useEffect(()=>{
     const key=new Date().toLocaleDateString("en-CA");
     const previous=localStorage.getItem("pd-current-day");
@@ -154,11 +166,11 @@ export default function App() {
       {page==="home" && <HomePage completed={completed} routinePct={routinePct} productive={productive} totalTraining={totalTraining} habits={habits} goals={goals} setPage={setPage} toggleHabit={toggleHabit} openAdd={()=>setShowAdd(true)}/>}
       {page==="routine" && <RoutinePage habits={habits} entries={entries} toggleHabit={toggleHabit} updateHabit={updateHabit} recordQuickChange={recordQuickChange} openAdd={()=>setShowAdd(true)}/>}
       {page==="goals" && <GoalsPage goals={goals} setGoals={setGoals}/>}
-      {page==="school" && <GenericPage title="School" subtitle="Monitora voti, materie, studio e verifiche." icon={<GraduationCap/>} items={["Registro dei voti","Media per materia e media generale","Ore di studio","Verifiche e scadenze","Stima della media finale"]}/>}
-      {page==="sport" && <GenericPage title="Sport" subtitle="Tieni traccia dell'attività sportiva e dei risultati." icon={<Trophy/>} items={["Numero e ore di allenamento","Tornei disputati","Partite vinte e perse","Percentuale di vittorie","Obiettivi sportivi"]}/>}
-      {page==="skills" && <GenericPage title="Skills & Projects" subtitle="Organizza competenze, corsi, certificazioni e progetti." icon={<Code2/>} items={["Programming & Software Development","Artificial Intelligence & Machine Learning","Computer Science","Piano & Music","Personal Projects","Courses & Certifications"]}/>}
+      {page==="school" && <SchoolPage grades={grades} setGrades={setGrades}/>}
+      {page==="sport" && <SportPage sessions={sessions} setSessions={setSessions} tournaments={tournaments} setTournaments={setTournaments}/ >}
+      {page==="skills" && <SkillsPage skills={skills} setSkills={setSkills}/ >}
       {page==="analytics" && <AnalyticsPage habits={habits}/>}
-      {page==="settings" && <SettingsPage onReset={()=>{localStorage.removeItem("pd-habits");localStorage.removeItem("pd-entries");localStorage.removeItem("pd-goals");setHabits(initialHabits);setEntries([]);setGoals(initialGoals);setToast("Dati demo ripristinati");window.setTimeout(()=>setToast(""),2200);}}/>}
+      {page==="settings" && <SettingsPage onReset={()=>{localStorage.removeItem("pd-habits");localStorage.removeItem("pd-entries");localStorage.removeItem("pd-goals");setHabits(initialHabits);setEntries([]);setGoals(initialGoals);setGrades([]);setSessions([]);setTournaments([]);setSkills([]);["pd-current-day","pd-grades","pd-sessions","pd-tournaments","pd-skills"].forEach(k=>localStorage.removeItem(k));setToast("Dati demo ripristinati");window.setTimeout(()=>setToast(""),2200);}}/>}
     </main>
 
     {showAdd && <div className="modal-backdrop" onClick={()=>setShowAdd(false)}><div className="modal" onClick={e=>e.stopPropagation()}>
