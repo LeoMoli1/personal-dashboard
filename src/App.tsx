@@ -188,8 +188,11 @@ function PageHeading({title,subtitle,action}:{title:string;subtitle:string;actio
   return <div className="page-heading"><div><div className="eyebrow">PERSONAL DASHBOARD / {title.toUpperCase()}</div><h1>{title}</h1><p>{subtitle}</p></div>{action}</div>;
 }
 
-function getWeekStats(entries:Entry[],habits:Habit[]) { return Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const key=d.toLocaleDateString("en-CA");const dayEntries=entries.filter(e=>new Date(e.date).toLocaleDateString("en-CA")===key);const productive=dayEntries.filter(e=>["school","coding","ai","piano","reading"].includes(e.habitId)).reduce((a,e)=>a+e.amount,0);const sport=dayEntries.filter(e=>e.habitId==="training").reduce((a,e)=>a+e.amount,0);return {day:d.toLocaleDateString("it-IT",{weekday:"short"}),routine:Math.round(new Set(dayEntries.map(e=>e.habitId)).size/Math.max(1,habits.length)*100),studio:Math.min(100,Math.max(0,Math.round(productive/180*100))),sport:Math.min(100,Math.max(0,Math.round(sport/90*100)))};}); }\n\nfunction HomePage({completed,routinePct,productive,totalTraining,habits,entries,goals,setPage,toggleHabit,openAdd}:{completed:number;routinePct:number;productive:number;totalTraining:number;habits:Habit[];entries:Entry[];goals:Goal[];setPage:(page:string)=>void;toggleHabit:(id:string)=>void;openAdd:()=>void}) {
-  const daily=habits.slice(0,6);\n  const chartData=getWeekStats(entries,habits);
+function getWeekStats(entries:Entry[],habits:Habit[]) { return Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const key=d.toLocaleDateString("en-CA");const dayEntries=entries.filter(e=>new Date(e.date).toLocaleDateString("en-CA")===key);const productive=dayEntries.filter(e=>["school","coding","ai","piano","reading"].includes(e.habitId)).reduce((a,e)=>a+e.amount,0);const sport=dayEntries.filter(e=>e.habitId==="training").reduce((a,e)=>a+e.amount,0);return {day:d.toLocaleDateString("it-IT",{weekday:"short"}),routine:Math.round(new Set(dayEntries.map(e=>e.habitId)).size/Math.max(1,habits.length)*100),studio:Math.min(100,Math.max(0,Math.round(productive/180*100))),sport:Math.min(100,Math.max(0,Math.round(sport/90*100)))};}); }
+
+function HomePage({completed,routinePct,productive,totalTraining,habits,entries,goals,setPage,toggleHabit,openAdd}:{completed:number;routinePct:number;productive:number;totalTraining:number;habits:Habit[];entries:Entry[];goals:Goal[];setPage:(page:string)=>void;toggleHabit:(id:string)=>void;openAdd:()=>void}) {
+  const daily=habits.slice(0,6);
+  const chartData=getWeekStats(entries,habits);
   return <div className="content">
     <div className="welcome-row"><div><div className="eyebrow">LUNEDÌ · FOCUS SULLA COSTANZA</div><h1>Buona giornata, Leo <span className="gold">✦</span></h1><p>Un passo alla volta: i progressi nascono dalla continuità.</p></div><div className="quote">“La disciplina di oggi,<br/>la libertà di domani.”</div></div>
     <div className="kpi-grid">
@@ -215,10 +218,10 @@ function Kpi({icon,label,value,detail,color,progress}:any) {
   return <div className={`kpi ${color}`}><div className="kpi-icon">{icon}</div><div className="kpi-copy"><span>{label}</span><strong>{value}</strong><small>{detail}</small>{progress!==undefined&&<div className="progress-track"><div style={{width:`${progress}%`}}/></div>}</div></div>;
 }
 function PanelTitle({icon,title,extra}:any) { return <div className="panel-title"><div>{icon}<h3>{title}</h3></div>{extra&&<span>{extra}</span>}</div>; }
-function HabitHeatmap({habits}:any) {
-  return <div className="heatmap"><div className="heat-head"><span></span>{["L","M","M","G","V","S","D"].map((d,i)=><small key={i}>{d}</small>)}</div>{habits.map((h:Habit,i:number)=><div className="heat-row" key={h.id}><span>{h.name}</span>{Array.from({length:7},(_,d)=><i key={d} className={(d+i)%3===0?"heat-high":(d+i)%3===1?"heat-mid":"heat-low"}/>)}</div>)}</div>;
+function HabitHeatmap({habits,entries}:any) {
+  const dates=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d;});
+  return <div className="heatmap"><div className="heat-head"><span></span>{dates.map((d,i)=><small key={i}>{d.toLocaleDateString("it-IT",{weekday:"narrow"})}</small>)}</div>{habits.map((h:Habit)=><div className="heat-row" key={h.id}><span>{h.name}</span>{dates.map((d,i)=>{const key=d.toLocaleDateString("en-CA");const done=entries.some((e:Entry)=>e.habitId===h.id&&new Date(e.date).toLocaleDateString("en-CA")===key);return <i key={i} className={done?"heat-high":""} title={done?"Attività registrata":"Nessuna registrazione"}/>})}</div>)}</div>;
 }
-
 function RoutinePage({habits,entries,toggleHabit,updateHabit,recordQuickChange,openAdd}:any) {
   const [filter,setFilter]=useState("Tutte");
   const filters=["Tutte","Benessere","Studio","Competenze","Sport","Cultura","Routine"];
