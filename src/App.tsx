@@ -22,18 +22,18 @@ type Tournament = { id:string; name:string; date:string; played:number; wins:num
 type SkillProject = { id:string; title:string; area:string; progress:number; kind:string };
 
 const initialHabits: Habit[] = [
-  { id:"sleep", name:"Sonno", category:"Benessere", unit:"ore", target:9, value:7.5, done:false, icon:"moon" },
-  { id:"training", name:"Allenamento", category:"Sport", unit:"min", target:90, value:60, done:false, icon:"dumbbell" },
-  { id:"school", name:"Studio scolastico", category:"Studio", unit:"min", target:120, value:90, done:false, icon:"school" },
-  { id:"coding", name:"Programmazione", category:"Competenze", unit:"min", target:60, value:45, done:false, icon:"code" },
-  { id:"ai", name:"Intelligenza artificiale", category:"Competenze", unit:"min", target:45, value:30, done:false, icon:"sparkles" },
-  { id:"piano", name:"Pianoforte", category:"Cultura", unit:"min", target:30, value:20, done:false, icon:"music" },
-  { id:"reading", name:"Lettura", category:"Cultura", unit:"min", target:30, value:15, done:false, icon:"book" },
+  { id:"sleep", name:"Sonno", category:"Benessere", unit:"ore", target:9, value:0, done:false, icon:"moon" },
+  { id:"training", name:"Allenamento", category:"Sport", unit:"min", target:90, value:0, done:false, icon:"dumbbell" },
+  { id:"school", name:"Studio scolastico", category:"Studio", unit:"min", target:120, value:0, done:false, icon:"school" },
+  { id:"coding", name:"Programmazione", category:"Competenze", unit:"min", target:60, value:0, done:false, icon:"code" },
+  { id:"ai", name:"Intelligenza artificiale", category:"Competenze", unit:"min", target:45, value:0, done:false, icon:"sparkles" },
+  { id:"piano", name:"Pianoforte", category:"Cultura", unit:"min", target:30, value:0, done:false, icon:"music" },
+  { id:"reading", name:"Lettura", category:"Cultura", unit:"min", target:30, value:0, done:false, icon:"book" },
   { id:"food", name:"Alimentazione", category:"Benessere", unit:"check", target:1, value:0, done:false, icon:"apple" },
-  { id:"water", name:"Idratazione", category:"Benessere", unit:"ml", target:2000, value:1200, done:false, icon:"water" },
-  { id:"phone", name:"Tempo sul telefono", category:"Benessere", unit:"min", target:120, value:75, done:false, icon:"phone" },
+  { id:"water", name:"Idratazione", category:"Benessere", unit:"ml", target:2000, value:0, done:false, icon:"water" },
+  { id:"phone", name:"Tempo sul telefono", category:"Benessere", unit:"min", target:120, value:0, done:false, icon:"phone" },
   { id:"care", name:"Cura personale", category:"Benessere", unit:"check", target:1, value:0, done:false, icon:"heart" },
-  { id:"morning", name:"Morning routine", category:"Routine", unit:"check", target:1, value:1, done:true, icon:"sun" }
+  { id:"morning", name:"Morning routine", category:"Routine", unit:"check", target:1, value:0, done:false, icon:"sun" }
 ];
 
 const initialGoals: Goal[] = [
@@ -190,9 +190,9 @@ function PageHeading({title,subtitle,action}:{title:string;subtitle:string;actio
 
 function getWeekStats(entries:Entry[],habits:Habit[]) { return Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const key=d.toLocaleDateString("en-CA");const dayEntries=entries.filter(e=>new Date(e.date).toLocaleDateString("en-CA")===key);const productive=dayEntries.filter(e=>["school","coding","ai","piano","reading"].includes(e.habitId)).reduce((a,e)=>a+e.amount,0);const sport=dayEntries.filter(e=>e.habitId==="training").reduce((a,e)=>a+e.amount,0);return {day:d.toLocaleDateString("it-IT",{weekday:"short"}),routine:Math.round(new Set(dayEntries.map(e=>e.habitId)).size/Math.max(1,habits.length)*100),studio:Math.min(100,Math.max(0,Math.round(productive/180*100))),sport:Math.min(100,Math.max(0,Math.round(sport/90*100)))};}); }
 
-function HomePage({completed,routinePct,productive,totalTraining,habits,entries,goals,setPage,toggleHabit,openAdd}:{completed:number;routinePct:number;productive:number;totalTraining:number;habits:Habit[];entries:Entry[];goals:Goal[];setPage:(page:string)=>void;toggleHabit:(id:string)=>void;openAdd:()=>void}) {
+function getTimeGroups(entries:Entry[]) { const key=new Date().toLocaleDateString("en-CA"); const today=entries.filter(e=>new Date(e.date).toLocaleDateString("en-CA")===key); return [{name:"Studio",value:today.filter(e=>e.habitId==="school").reduce((a,e)=>a+e.amount,0),color:"gold"},{name:"Programmazione e AI",value:today.filter(e=>["coding","ai"].includes(e.habitId)).reduce((a,e)=>a+e.amount,0),color:"blue"},{name:"Sport",value:today.filter(e=>e.habitId==="training").reduce((a,e)=>a+e.amount,0),color:"purple"},{name:"Altro",value:today.filter(e=>!["school","coding","ai","training"].includes(e.habitId)).reduce((a,e)=>a+e.amount,0),color:"muted"}]; }\nfunction HomePage({completed,routinePct,productive,totalTraining,habits,entries,goals,setPage,toggleHabit,openAdd}:{completed:number;routinePct:number;productive:number;totalTraining:number;habits:Habit[];entries:Entry[];goals:Goal[];setPage:(page:string)=>void;toggleHabit:(id:string)=>void;openAdd:()=>void}) {
   const daily=habits.slice(0,6);
-  const chartData=getWeekStats(entries,habits);
+  const chartData=getWeekStats(entries,habits);\n  const timeGroups=getTimeGroups(entries);\n  const timeTotal=timeGroups.reduce((a,x)=>a+x.value,0);
   return <div className="content">
     <div className="welcome-row"><div><div className="eyebrow">LUNEDÌ · FOCUS SULLA COSTANZA</div><h1>Buona giornata, Leo <span className="gold">✦</span></h1><p>Un passo alla volta: i progressi nascono dalla continuità.</p></div><div className="quote">“La disciplina di oggi,<br/>la libertà di domani.”</div></div>
     <div className="kpi-grid">
@@ -206,7 +206,7 @@ function HomePage({completed,routinePct,productive,totalTraining,habits,entries,
       <section className="panel habit-panel"><PanelTitle icon={<Flame/>} title="Habit tracker" extra="SETTIMANA"/><HabitHeatmap habits={habits.slice(0,9)} entries={entries}/></section>
       <section className="panel today-panel"><PanelTitle icon={<ListChecks/>} title="Le tue attività" extra="OGGI"/><div className="task-list">{daily.map(h=><button className="task-row" key={h.id} onClick={()=>toggleHabit(h.id)}><span className={`task-check ${h.done?"checked":""}`}>{h.done&&<Check size={13}/>}</span><span>{h.name}</span><small>{h.unit==="min"?`${h.value}/${h.target} min`:h.unit==="ore"?`${h.value}h`:h.unit==="ml"?`${h.value} ml`:h.done?"Completata":"Da fare"}</small></button>)}</div><div className="panel-bottom"><button className="text-button" onClick={()=>setPage("routine")}>Apri routine <ArrowUpRight size={14}/></button><button className="outline-button" onClick={openAdd}><Plus size={15}/> Aggiungi</button></div></section>
       <section className="panel goals-panel"><PanelTitle icon={<Trophy/>} title="I tuoi obiettivi" extra="IN CORSO"/>{goals.map((g:Goal)=><div className="goal-line" key={g.id}><div className="goal-meta"><span>{g.title}</span><b>{g.progress}%</b></div><div className="progress-track"><div style={{width:`${g.progress}%`}}/></div><small>{g.area} · {g.due}</small></div>)}<button className="text-button" onClick={()=>setPage("goals")}>Gestisci obiettivi <ArrowUpRight size={14}/></button></section>
-      <section className="panel time-panel"><PanelTitle icon={<Clock3/>} title="Distribuzione del tempo" extra="OGGI"/><div className="time-bars">{[["Studio",38,"gold"],["Programmazione e AI",26,"blue"],["Sport",22,"purple"],["Altro",14,"muted"]].map(([n,v,c]:any)=><div className="time-bar" key={n}><div><span>{n}</span><b>{v}%</b></div><div className="progress-track"><div className={c} style={{width:`${v}%`}}/></div></div>)}</div></section>
+      <section className="panel time-panel"><PanelTitle icon={<Clock3/>} title="Distribuzione del tempo" extra="OGGI"/>{timeTotal===0?<div className="empty-state">Le attività registrate oggi compariranno qui.</div>:<div className="time-bars">{timeGroups.map(x=><div className="time-bar" key={x.name}><div><span>{x.name}</span><b>{Math.round(x.value/timeTotal*100)}%</b></div><div className="progress-track"><div className={x.color} style={{width:(x.value/timeTotal*100)+"%"}}/></div></div>)}</div>}</section>
       <section className="panel long-panel"><PanelTitle icon={<TrendingUp/>} title="Progressi nel tempo" extra="ESEMPIO DEMO"/><div className="chart-wrap short"><ResponsiveContainer width="100%" height="100%"><AreaChart data={weekData}><defs><linearGradient id="goldFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#dcae32" stopOpacity={0.3}/><stop offset="100%" stopColor="#dcae32" stopOpacity={0}/></linearGradient></defs><XAxis dataKey="day" stroke="#8e929e" tickLine={false} axisLine={false}/><Tooltip contentStyle={{background:"#15171c",border:"1px solid #343741",borderRadius:10}}/><Area type="monotone" dataKey="routine" stroke="#e9b92f" fill="url(#goldFill)" strokeWidth={2.5}/></AreaChart></ResponsiveContainer></div></section>
       <section className="panel upcoming-panel"><PanelTitle icon={<CalendarDays/>} title="Prossimi impegni" extra="PROMEMORIA"/><div className="upcoming-item"><span className="upcoming-icon"><Trophy/></span><div><b>Inserisci il prossimo torneo</b><small>Sezione Sport</small></div></div><div className="upcoming-item"><span className="upcoming-icon blue"><BookOpen/></span><div><b>Aggiungi una verifica</b><small>Sezione School</small></div></div></section>
     </div>
