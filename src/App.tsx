@@ -104,6 +104,8 @@ export default function App() {
     setHabits(prev=>prev.map(h=>h.id===id?{...h,...patch}:h));
   }
   function toggleHabit(id:string) {
+    const habit=habits.find(h=>h.id===id);
+    if(habit) saveEntry(habit,habit.done?0:Math.max(habit.value,habit.target),"Completamento rapido");
     setHabits(prev=>prev.map(h=>h.id===id?{...h,done:!h.done,value:!h.done?Math.max(h.value,h.target):0}:h));
   }
   function saveEntry(habit:Habit,n:number,entryNote="") {
