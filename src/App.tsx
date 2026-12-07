@@ -23,7 +23,7 @@ type Tournament = { id:string; name:string; date:string; played:number; wins:num
 type SkillProject = { id:string; title:string; area:string; progress:number; kind:string };
 type DashboardSnapshot = {
   habits: Habit[]; entries: Entry[]; goals: Goal[]; grades: Grade[];
-  sessions: SportSession[]; tournaments: Tournament[]; skills: SkillProject[];
+  sessions: SportSession[]; tournaments: Tournament[]; skills: SkillProject[]; lastActiveDate?: string;
 };
 
 const initialHabits: Habit[] = [
@@ -128,9 +128,12 @@ export default function App() {
       const {data,error}=await supabase.from("dashboard_user_state").select("payload").eq("user_id",authUser.id).maybeSingle();
       if(cancelled)return;
       if(error){setCloudError("Impossibile leggere i dati cloud: "+error.message);return;}
+      const todayKey=new Date().toLocaleDateString("en-CA");
       if(data?.payload){
         const saved=data.payload as Partial<DashboardSnapshot>;
-        if(Array.isArray(saved.habits))setHabits(saved.habits);
+        const savedHabits=Array.isArray(saved.habits)?saved.habits:habits;
+        const savedDay=saved.lastActiveDate || localStorage.getItem("pd-current-day");
+        setHabits(savedDay && savedDay!==todayKey ? savedHabits.map(h=>({...h,value:0,done:false})) : savedHabits);
         if(Array.isArray(saved.entries))setEntries(saved.entries);
         if(Array.isArray(saved.goals))setGoals(saved.goals);
         if(Array.isArray(saved.grades))setGrades(saved.grades);
@@ -138,11 +141,15 @@ export default function App() {
         if(Array.isArray(saved.tournaments))setTournaments(saved.tournaments);
         if(Array.isArray(saved.skills))setSkills(saved.skills);
       } else {
-        const firstSnapshot:DashboardSnapshot={habits,entries,goals,grades,sessions,tournaments,skills};
+        const previousDay=localStorage.getItem("pd-current-day");
+        const localHabits=previousDay && previousDay!==todayKey ? habits.map(h=>({...h,value:0,done:false})) : habits;
+        setHabits(localHabits);
+        const firstSnapshot:DashboardSnapshot={habits:localHabits,entries,goals,grades,sessions,tournaments,skills,lastActiveDate:todayKey};
         const {error:saveError}=await supabase.from("dashboard_user_state").upsert({user_id:authUser.id,payload:firstSnapshot,updated_at:new Date().toISOString()});
         if(cancelled)return;
         if(saveError){setCloudError("Impossibile inizializzare il cloud: "+saveError.message);return;}
       }
+      localStorage.setItem("pd-current-day",todayKey);
       if(!cancelled)setCloudReady(true);
     })();
     return ()=>{cancelled=true;};
@@ -150,7 +157,7 @@ export default function App() {
 
   useEffect(()=>{
     if(!authUser || !cloudReady)return;
-    const snapshot:DashboardSnapshot={habits,entries,goals,grades,sessions,tournaments,skills};
+    const snapshot:DashboardSnapshot={habits,entries,goals,grades,sessions,tournaments,skills,lastActiveDate:new Date().toLocaleDateString("en-CA")};
     const timer=window.setTimeout(async()=>{
       setCloudSaving(true);
       const {error}=await supabase.from("dashboard_user_state").upsert({user_id:authUser.id,payload:snapshot,updated_at:new Date().toISOString()});
@@ -160,15 +167,6 @@ export default function App() {
     },800);
     return ()=>window.clearTimeout(timer);
   },[authUser?.id,cloudReady,habits,entries,goals,grades,sessions,tournaments,skills]);
-  useEffect(()=>{
-    const key=new Date().toLocaleDateString("en-CA");
-    const previous=localStorage.getItem("pd-current-day");
-    if(previous && previous!==key){
-      setHabits(prev=>prev.map(h=>({...h,value:0,done:false})));
-    }
-    localStorage.setItem("pd-current-day",key);
-  },[]);
-
   const completed = habits.filter(h=>h.done || (h.unit!=="check" && h.id!=="phone" && h.value>=h.target)).length;
   const routinePct = Math.round(completed/habits.length*100);
   const productive = habits.filter(h=>["school","coding","ai","piano","reading"].includes(h.id)).reduce((a,h)=>a+h.value,0);
