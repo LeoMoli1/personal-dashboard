@@ -1,27 +1,46 @@
-# Personal Dashboard — v0.1
+# Personal Dashboard
 
-Prototipo React + TypeScript della Personal Dashboard.
+Dashboard personale responsive per monitorare routine, obiettivi, scuola, sport, competenze e andamento nel tempo.
 
-## Avvio locale
-1. Installa Node.js LTS.
-2. Estrai la cartella.
-3. Apri un terminale nella cartella del progetto.
-4. Esegui `npm install`.
-5. Esegui `npm run dev`.
-6. Apri l'indirizzo locale mostrato da Vite.
+## Funzioni
+- Account personale con registrazione e accesso tramite email e password.
+- Sincronizzazione cloud tra dispositivi tramite Supabase.
+- Routine quotidiana con 12 categorie, registrazioni e storico.
+- Obiettivi con avanzamento modificabile.
+- Registro voti e medie per materia.
+- Registro allenamenti, tornei e percentuale di vittorie.
+- Progetti, corsi e certificazioni con avanzamento.
+- Grafici e statistiche basati sui dati registrati.
+- Interfaccia responsive per desktop, tablet e smartphone.
 
-## Cosa funziona
-- Navigazione tra le sezioni.
-- Home con KPI, grafici demo, habit tracker e obiettivi.
-- Routine con 12 categorie, filtri, registrazioni e aggiornamento dei progressi.
-- Aggiunta e modifica degli obiettivi.
-- Salvataggio locale nel browser tramite localStorage.
-- Layout responsive per desktop, tablet e smartphone.
+## Stack e costi
+- React, TypeScript e Vite.
+- Supabase Auth e Postgres con Row Level Security.
+- GitHub Pages per la pubblicazione.
+- Nessuna API AI o servizio a pagamento richiesto per le funzioni attuali.
 
-## Limiti attuali
-- School, Sport e Skills & Projects sono sezioni predisposte, non ancora moduli completi.
-- I grafici settimanali sono illustrativi e non vanno interpretati come dati reali.
-- I dati restano sul singolo browser/dispositivo: non esistono ancora account, database cloud o sincronizzazione Mac/iPad.
-- Notifiche, report automatici e modalità offline completa non sono ancora implementati.
+## Primo accesso
+1. Apri la [Personal Dashboard](https://leomoli1.github.io/personal-dashboard/).
+2. Seleziona **Crea account** e usa la tua email.
+3. Se Supabase richiede la conferma, apri il messaggio email e conferma l'indirizzo.
+4. Torna alla dashboard e accedi con lo stesso account su ogni dispositivo.
 
-Questa versione non richiede API o servizi a pagamento.
+Se il link di conferma non torna alla dashboard, aggiungi `https://leomoli1.github.io/personal-dashboard/**` tra gli URL consentiti in Supabase Authentication → URL Configuration.
+
+## Dati e sicurezza
+- Ogni account può leggere e modificare esclusivamente la propria riga nella tabella `dashboard_user_state`.
+- La tabella usa Row Level Security e non contiene chiavi privilegiate.
+- Il client usa esclusivamente la chiave publishable, destinata all'uso pubblico nel frontend.
+- I dati vengono mantenuti anche in localStorage come copia locale; il cloud è la fonte condivisa tra dispositivi.
+- Il database usa una tabella separata per questa dashboard e non modifica le tabelle degli altri progetti presenti in Supabase.
+
+## Sviluppo locale
+```bash
+npm install
+npm run dev
+``
+
+Per compilare:
+```bash
+npm run build
+``
