@@ -86,6 +86,14 @@ export default function App() {
   useEffect(()=>{ localStorage.setItem("pd-habits",JSON.stringify(habits)); },[habits]);
   useEffect(()=>{ localStorage.setItem("pd-entries",JSON.stringify(entries)); },[entries]);
   useEffect(()=>{ localStorage.setItem("pd-goals",JSON.stringify(goals)); },[goals]);
+  useEffect(()=>{
+    const key=new Date().toLocaleDateString("en-CA");
+    const previous=localStorage.getItem("pd-current-day");
+    if(previous && previous!==key){
+      setHabits(prev=>prev.map(h=>({...h,value:0,done:false})));
+    }
+    localStorage.setItem("pd-current-day",key);
+  },[]);
 
   const completed = habits.filter(h=>h.done || (h.unit!=="check" && h.id!=="phone" && h.value>=h.target)).length;
   const routinePct = Math.round(completed/habits.length*100);
@@ -98,16 +106,24 @@ export default function App() {
   function toggleHabit(id:string) {
     setHabits(prev=>prev.map(h=>h.id===id?{...h,done:!h.done,value:!h.done?Math.max(h.value,h.target):0}:h));
   }
+  function saveEntry(habit:Habit,n:number,entryNote="") {
+    setEntries(prev=>[{id:crypto.randomUUID(),habitId:habit.id,label:habit.name,amount:n,unit:habit.unit,note:entryNote,date:new Date().toISOString()},...prev]);
+  }
   function addEntry() {
     const habit=habits.find(h=>h.id===selectedHabit);
     if(!habit) return;
     const n=Math.max(0,Number(amount)||0);
-    setEntries(prev=>[{id:crypto.randomUUID(),habitId:habit.id,label:habit.name,amount:n,unit:habit.unit,note,date:new Date().toISOString()},...prev]);
-    if(habit.unit==="check") updateHabit(habit.id,{done:true,value:1});
-    else if(habit.id==="phone") updateHabit(habit.id,{value:n});
+    saveEntry(habit,n,note);
+    if(habit.unit==="check") updateHabit(habit.id,{done:n>0,value:n>0?1:0});
+    else if(habit.id==="phone") updateHabit(habit.id,{value:n,done:n<=habit.target});
     else updateHabit(habit.id,{value:habit.value+n,done:habit.value+n>=habit.target});
     setShowAdd(false); setAmount("30"); setNote(""); setToast("Registrazione salvata");
     window.setTimeout(()=>setToast(""),2200);
+  }
+  function recordQuickChange(habit:Habit,value:number) {
+    const next=Math.max(0,value);
+    saveEntry(habit,next,"Aggiornamento rapido");
+    updateHabit(habit.id,{value:next,done:habit.unit==="check"?next>0:next>=habit.target});
   }
   const currentPage = navItems.find(n=>n.id===page)?.label ?? "Home";
 
@@ -134,7 +150,7 @@ export default function App() {
       </header>
 
       {page==="home" && <HomePage completed={completed} routinePct={routinePct} productive={productive} totalTraining={totalTraining} habits={habits} goals={goals} setPage={setPage} toggleHabit={toggleHabit} openAdd={()=>setShowAdd(true)}/>}
-      {page==="routine" && <RoutinePage habits={habits} entries={entries} toggleHabit={toggleHabit} updateHabit={updateHabit} openAdd={()=>setShowAdd(true)}/>}
+      {page==="routine" && <RoutinePage habits={habits} entries={entries} toggleHabit={toggleHabit} updateHabit={updateHabit} recordQuickChange={recordQuickChange} openAdd={()=>setShowAdd(true)}/>}
       {page==="goals" && <GoalsPage goals={goals} setGoals={setGoals}/>}
       {page==="school" && <GenericPage title="School" subtitle="Monitora voti, materie, studio e verifiche." icon={<GraduationCap/>} items={["Registro dei voti","Media per materia e media generale","Ore di studio","Verifiche e scadenze","Stima della media finale"]}/>}
       {page==="sport" && <GenericPage title="Sport" subtitle="Tieni traccia dell'attività sportiva e dei risultati." icon={<Trophy/>} items={["Numero e ore di allenamento","Tornei disputati","Partite vinte e perse","Percentuale di vittorie","Obiettivi sportivi"]}/>}
@@ -189,7 +205,7 @@ function HabitHeatmap({habits}:any) {
   return <div className="heatmap"><div className="heat-head"><span></span>{["L","M","M","G","V","S","D"].map((d,i)=><small key={i}>{d}</small>)}</div>{habits.map((h:Habit,i:number)=><div className="heat-row" key={h.id}><span>{h.name}</span>{Array.from({length:7},(_,d)=><i key={d} className={(d+i)%3===0?"heat-high":(d+i)%3===1?"heat-mid":"heat-low"}/>)}</div>)}</div>;
 }
 
-function RoutinePage({habits,entries,toggleHabit,updateHabit,openAdd}:any) {
+function RoutinePage({habits,entries,toggleHabit,updateHabit,recordQuickChange,openAdd}:any) {
   const [filter,setFilter]=useState("Tutte");
   const filters=["Tutte","Benessere","Studio","Competenze","Sport","Cultura","Routine"];
   const visible=filter==="Tutte"?habits:habits.filter((h:Habit)=>h.category===filter);
@@ -197,7 +213,7 @@ function RoutinePage({habits,entries,toggleHabit,updateHabit,openAdd}:any) {
   return <div className="content"><PageHeading title="Routine" subtitle="Registra le attività quotidiane e costruisci continuità." action={<button className="primary" onClick={openAdd}><Plus size={17}/> Nuova registrazione</button>}/>
     <div className="routine-summary"><div><span className="eyebrow">COMPLETAMENTO DI OGGI</span><strong>{Math.round(done/habits.length*100)}%</strong><small>{done} abitudini completate su {habits.length}</small></div><div className="big-progress"><div style={{width:`${done/habits.length*100}%`}}/></div><div className="summary-stat"><b>{entries.length}</b><span>registrazioni salvate</span></div></div>
     <div className="filter-row">{filters.map(f=><button key={f} className={filter===f?"filter active-filter":"filter"} onClick={()=>setFilter(f)}>{f}</button>)}</div>
-    <div className="routine-grid">{visible.map((h:Habit)=><HabitCard key={h.id} habit={h} toggle={()=>toggleHabit(h.id)} update={(v:number)=>updateHabit(h.id,{value:v,done:h.unit==="check"?v>0:v>=h.target})}/>)}</div>
+    <div className="routine-grid">{visible.map((h:Habit)=><HabitCard key={h.id} habit={h} toggle={()=>toggleHabit(h.id)} update={(v:number)=>recordQuickChange(h,v)}/>)}</div>
     <section className="panel history-panel"><PanelTitle icon={<Clock3/>} title="Ultime registrazioni" extra="SALVATE SU QUESTO DISPOSITIVO"/>{entries.length===0?<div className="empty-state">Non hai ancora registrazioni. Usa “Nuova registrazione” per iniziare.</div>:entries.slice(0,8).map((e:Entry)=><div className="entry-row" key={e.id}><div><b>{e.label}</b><small>{new Date(e.date).toLocaleString("it-IT")}{e.note?` · ${e.note}`:""}</small></div><strong>{e.amount} {e.unit}</strong></div>)}</section>
   </div>;
 }
@@ -205,7 +221,7 @@ function HabitCard({habit,toggle,update}:any) {
   const Icon=iconMap[habit.icon]??Activity;
   const isCheck=habit.unit==="check";
   const pct=isCheck?(habit.done?100:0):Math.min(100,Math.round(habit.value/habit.target*100));
-  return <div className="habit-card"><div className="habit-card-top"><div className="habit-icon"><Icon size={19}/></div><span className="habit-category">{habit.category}</span></div><h3>{habit.name}</h3><div className="habit-value">{isCheck?(habit.done?"Completata":"Da completare"):`${habit.value} / ${habit.target} ${habit.unit}`}</div><div className="progress-track"><div style={{width:`${pct}%`}}/></div><div className="habit-card-bottom"><small>{pct}% dell'obiettivo</small>{isCheck?<button className={`mini-check ${habit.done?"is-done":""}`} onClick={toggle}>{habit.done?<Check size={14}/>:<Plus size={14}/>}</button>:<div className="stepper"><button onClick={()=>update(Math.max(0,habit.value-15))}>−</button><button onClick={()=>update(habit.value+15)}>+</button></div>}</div></div>;
+  return <div className="habit-card"><div className="habit-card-top"><div className="habit-icon"><Icon size={19}/></div><span className="habit-category">{habit.category}</span></div><h3>{habit.name}</h3><div className="habit-value">{isCheck?(habit.done?"Completata":"Da completare"):`${habit.value} / ${habit.target} ${habit.unit}`}</div><div className="progress-track"><div style={{width:`${pct}%`}}/></div><div className="habit-card-bottom"><small>{pct}% dell'obiettivo</small>{isCheck?<button className={`mini-check ${habit.done?"is-done":""}`} onClick={toggle}>{habit.done?<Check size={14}/>:<Plus size={14}/>}</button>:<div className="stepper"><button onClick={()=>update(Math.max(0,habit.value-15))} aria-label="Diminuisci di 15">−</button><button onClick={()=>update(habit.value+15)} aria-label="Aumenta di 15">+</button></div>}</div></div>;
 }
 
 function GoalsPage({goals,setGoals}:any) {
