@@ -158,7 +158,7 @@ function PageHeading({title,subtitle,action}:{title:string;subtitle:string;actio
   return <div className="page-heading"><div><div className="eyebrow">PERSONAL DASHBOARD / {title.toUpperCase()}</div><h1>{title}</h1><p>{subtitle}</p></div>{action}</div>;
 }
 
-function HomePage({completed,routinePct,productive,totalTraining,habits,goals,setPage,toggleHabit,openAdd}:any) {
+function HomePage({completed,routinePct,productive,totalTraining,habits,goals,setPage,toggleHabit,openAdd}:{completed:number;routinePct:number;productive:number;totalTraining:number;habits:Habit[];goals:Goal[];setPage:(page:string)=>void;toggleHabit:(id:string)=>void;openAdd:()=>void}) {
   const daily=habits.slice(0,6);
   return <div className="content">
     <div className="welcome-row"><div><div className="eyebrow">LUNEDÌ · FOCUS SULLA COSTANZA</div><h1>Buona giornata, Leo <span className="gold">✦</span></h1><p>Un passo alla volta: i progressi nascono dalla continuità.</p></div><div className="quote">“La disciplina di oggi,<br/>la libertà di domani.”</div></div>
