@@ -167,9 +167,9 @@ export default function App() {
       {page==="routine" && <RoutinePage habits={habits} entries={entries} toggleHabit={toggleHabit} updateHabit={updateHabit} recordQuickChange={recordQuickChange} openAdd={()=>setShowAdd(true)}/>}
       {page==="goals" && <GoalsPage goals={goals} setGoals={setGoals}/>}
       {page==="school" && <SchoolPage grades={grades} setGrades={setGrades}/>}
-      {page==="sport" && <SportPage sessions={sessions} setSessions={setSessions} tournaments={tournaments} setTournaments={setTournaments}/ >}
-      {page==="skills" && <SkillsPage skills={skills} setSkills={setSkills}/ >}
-      {page==="analytics" && <AnalyticsPage habits={habits}/>}
+      {page==="sport" && <SportPage sessions={sessions} setSessions={setSessions} tournaments={tournaments} setTournaments={setTournaments}/>}
+      {page==="skills" && <SkillsPage skills={skills} setSkills={setSkills}/>}
+      {page==="analytics" && <AnalyticsPage habits={habits} entries={entries} goals={goals} sessions={sessions} grades={grades}/>}
       {page==="settings" && <SettingsPage onReset={()=>{localStorage.removeItem("pd-habits");localStorage.removeItem("pd-entries");localStorage.removeItem("pd-goals");setHabits(initialHabits);setEntries([]);setGoals(initialGoals);setGrades([]);setSessions([]);setTournaments([]);setSkills([]);["pd-current-day","pd-grades","pd-sessions","pd-tournaments","pd-skills"].forEach(k=>localStorage.removeItem(k));setToast("Dati demo ripristinati");window.setTimeout(()=>setToast(""),2200);}}/>}
     </main>
 
