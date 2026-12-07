@@ -95,7 +95,7 @@ export default function App() {
   const [amount,setAmount] = useState("30");
   const [note,setNote] = useState("");
   const [toast,setToast] = useState("");
-  const [authUser,setAuthUser] = useState<{id:string;email?:string} | null>(null);
+  const [authUser,setAuthUser] = useState<{id:string} | null>(null);
   const [authReady,setAuthReady] = useState(false);
   const [cloudReady,setCloudReady] = useState(false);
   const [cloudSaving,setCloudSaving] = useState(false);
@@ -112,10 +112,10 @@ export default function App() {
   useEffect(()=>{
     let active=true;
     supabase.auth.getSession().then(({data})=>{
-      if(active){setAuthUser(data.session?.user ? {id:data.session.user.id,email:data.session.user.email} : null);setAuthReady(true);}
+      if(active){setAuthUser(data.session?.user ? {id:data.session.user.id} : null);setAuthReady(true);}
     });
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
-      if(active)setAuthUser(session?.user ? {id:session.user.id,email:session.user.email} : null);
+      if(active)setAuthUser(session?.user ? {id:session.user.id} : null);
     });
     return ()=>{active=false;subscription.unsubscribe();};
   },[]);
@@ -218,13 +218,13 @@ export default function App() {
         <div className="score-ring"><strong>{routinePct}</strong><span>/100</span></div>
         <div className="score-caption"><TrendingUp size={15}/> Routine di oggi</div>
       </div>
-      <div className="sidebar-foot">Versione 0.2 · Account personale e sincronizzazione cloud</div>
+      <div className="sidebar-foot">Versione 0.3 · Accesso privato e sincronizzazione cloud</div>
     </aside>
 
     <main className="main">
       <header className="topbar">
         <div className="date"><CalendarDays size={18}/><span>{today}</span></div>
-        <div className="top-actions"><span className={`sync-pill ${cloudError?"sync-error":cloudSaving?"sync-saving":"sync-ok"}`}>{cloudError?"Sync da verificare":cloudSaving?"Salvataggio…":"Cloud sincronizzato"}</span><button className="icon-button" aria-label="Notifiche"><Bell size={19}/></button><div className="avatar">{(authUser.email?.[0]||"L").toUpperCase()}</div></div>
+        <div className="top-actions"><span className={`sync-pill ${cloudError?"sync-error":cloudSaving?"sync-saving":"sync-ok"}`}>{cloudError?"Sync da verificare":cloudSaving?"Salvataggio…":"Cloud sincronizzato"}</span><button className="icon-button" aria-label="Notifiche"><Bell size={19}/></button><div className="avatar">L</div></div>
       </header>
 
       {page==="home" && <HomePage completed={completed} routinePct={routinePct} productive={productive} totalTraining={totalTraining} habits={habits} entries={entries} goals={goals} setPage={setPage} toggleHabit={toggleHabit} openAdd={()=>setShowAdd(true)}/>}
@@ -234,7 +234,7 @@ export default function App() {
       {page==="sport" && <SportPage sessions={sessions} setSessions={setSessions} tournaments={tournaments} setTournaments={setTournaments} onSessionAdded={(minutes:number,kind:string)=>{const h=habits.find(x=>x.id==="training");if(h){saveEntry(h,minutes,kind);updateHabit("training",{value:h.value+minutes,done:h.value+minutes>=h.target});}}}/>}
       {page==="skills" && <SkillsPage skills={skills} setSkills={setSkills}/>}
       {page==="analytics" && <AnalyticsPage habits={habits} entries={entries} goals={goals} sessions={sessions} grades={grades}/>}
-      {page==="settings" && <SettingsPage email={authUser.email||""} onSignOut={()=>supabase.auth.signOut()} onReset={()=>{localStorage.removeItem("pd-habits");localStorage.removeItem("pd-entries");localStorage.removeItem("pd-goals");setHabits(initialHabits);setEntries([]);setGoals(initialGoals);setGrades([]);setSessions([]);setTournaments([]);setSkills([]);["pd-current-day","pd-grades","pd-sessions","pd-tournaments","pd-skills"].forEach(k=>localStorage.removeItem(k));setToast("Dati demo ripristinati");window.setTimeout(()=>setToast(""),2200);}}/>}
+      {page==="settings" && <SettingsPage onSignOut={()=>supabase.auth.signOut()} onReset={()=>{localStorage.removeItem("pd-habits");localStorage.removeItem("pd-entries");localStorage.removeItem("pd-goals");setHabits(initialHabits);setEntries([]);setGoals(initialGoals);setGrades([]);setSessions([]);setTournaments([]);setSkills([]);["pd-current-day","pd-grades","pd-sessions","pd-tournaments","pd-skills"].forEach(k=>localStorage.removeItem(k));setToast("Dati demo ripristinati");window.setTimeout(()=>setToast(""),2200);}}/>}
     </main>
 
     {showAdd && <div className="modal-backdrop" onClick={()=>setShowAdd(false)}><div className="modal" onClick={e=>e.stopPropagation()}>
@@ -344,31 +344,29 @@ function AnalyticsPage({habits,entries,goals,grades}:any) {
   const average=grades.length?grades.reduce((a:number,g:Grade)=>a+g.value/g.max*10,0)/grades.length:0;
   return <div className="content"><PageHeading title="Analytics" subtitle="Statistiche calcolate dalle tue registrazioni sincronizzate."/><div className="kpi-grid"><Kpi icon={<Activity/>} label="Abitudini monitorate" value={String(habits.length)} detail="Categorie attive" color="gold"/><Kpi icon={<CheckCircle2/>} label="Completamento oggi" value={Math.round(habits.filter((h:Habit)=>h.done).length/habits.length*100)+"%"} detail="Abitudini completate" color="green"/><Kpi icon={<Clock3/>} label="Tempo produttivo" value={Math.floor(total/60)+"h "+total%60+"m"} detail="Totale registrato" color="blue"/><Kpi icon={<TrendingUp/>} label="Media scolastica" value={grades.length?average.toFixed(2):"—"} detail={grades.length?grades.length+" voti registrati":"Aggiungi i primi voti"} color="purple"/></div><div className="panel analytics-chart"><PanelTitle icon={<BarChart3/>} title="Attività negli ultimi 7 giorni" extra="DATI REGISTRATI"/><div className="chart-wrap tall"><ResponsiveContainer width="100%" height="100%"><LineChart data={days}><CartesianGrid stroke="#252830" vertical={false}/><XAxis dataKey="day" stroke="#8e929e"/><YAxis domain={[0,100]} stroke="#8e929e"/><Tooltip contentStyle={{background:"#15171c",border:"1px solid #343741"}}/><Line dataKey="routine" name="Attività registrate" stroke="#e9b92f" strokeWidth={3}/><Line dataKey="studio" name="Studio e competenze" stroke="#3998f5" strokeWidth={3}/><Line dataKey="sport" name="Sport" stroke="#a16be8" strokeWidth={3}/></LineChart></ResponsiveContainer></div></div><div className="panel history-panel"><PanelTitle icon={<Target/>} title="Riepilogo obiettivi"/>{goals.length?goals.map((g:Goal)=><div className="goal-line" key={g.id}><div className="goal-meta"><span>{g.title}</span><b>{g.progress}%</b></div><div className="progress-track"><div style={{width:g.progress+"%"}}/></div></div>):<div className="empty-state">Nessun obiettivo inserito.</div>}<p className="demo-note">Le statistiche partono dalla data in cui inizi a registrare. I giorni senza dati restano a zero.</p></div></div>;
 }
-function SettingsPage({onReset,onSignOut,email}:any) {
-  return <div className="content"><PageHeading title="Settings" subtitle="Preferenze e gestione dei dati della Dashboard."/><div className="panel settings-panel"><h3>Account e sincronizzazione</h3><p>Accesso effettuato con <b>{email}</b>. Le tue registrazioni vengono salvate nel cloud e sono disponibili sugli altri dispositivi quando accedi con lo stesso account.</p><div className="setting-row"><div><b>Esci dall'account</b><small>Termina la sessione su questo dispositivo.</small></div><button className="outline-button" onClick={onSignOut}>Esci</button></div><div className="setting-row"><div><b>Ripristina dati personali</b><small>Rimuove le registrazioni del tuo account e ripristina i valori iniziali.</small></div><button className="outline-button danger" onClick={onReset}>Ripristina</button></div></div></div>;
+function SettingsPage({onReset,onSignOut}:any) {
+  return <div className="content"><PageHeading title="Settings" subtitle="Preferenze e gestione dei dati della Dashboard."/><div className="panel settings-panel"><h3>Accesso privato e sincronizzazione</h3><p>La Dashboard utilizza un PIN privato per autorizzare l'accesso. I dati sono salvati nel cloud e si sincronizzano sugli altri dispositivi dopo aver inserito lo stesso PIN.</p><div className="setting-row"><div><b>Blocca la dashboard</b><small>Termina la sessione su questo dispositivo. Per rientrare dovrai inserire il PIN.</small></div><button className="outline-button" onClick={onSignOut}>Blocca</button></div><div className="setting-row"><div><b>Ripristina dati personali</b><small>Rimuove le registrazioni del tuo account e ripristina i valori iniziali.</small></div><button className="outline-button danger" onClick={onReset}>Ripristina</button></div></div></div>;
 }
 
 function AuthScreen() {
-  const [mode,setMode]=useState<"login"|"signup">("login");
-  const [email,setEmail]=useState("");
-  const [password,setPassword]=useState("");
+  const [pin,setPin]=useState("");
   const [busy,setBusy]=useState(false);
-  const [message,setMessage]=useState("");
   const [error,setError]=useState("");
   async function submit(e:React.FormEvent){
-    e.preventDefault();setBusy(true);setError("");setMessage("");
+    e.preventDefault();
+    if(busy)return;
+    setBusy(true);setError("");
     try{
-      if(mode==="signup"){
-        const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin+window.location.pathname}});
-        if(error)throw error;
-        if(!data.session)setMessage("Account creato. Controlla la tua email e conferma l'indirizzo, poi torna qui per accedere.");
-        else setMessage("Account creato: accesso in corso…");
-      }else{
-        const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
-        if(error)throw error;
-      }
-    }catch(err){setError(err instanceof Error?err.message:"Si è verificato un errore. Riprova.");}
-    finally{setBusy(false);}
+      const {data,error:invokeError}=await supabase.functions.invoke("dashboard-pin-login",{body:{pin}});
+      if(invokeError)throw invokeError;
+      if(!data?.token_hash)throw new Error(data?.error||"Accesso non disponibile. Riprova.");
+      const {error:verifyError}=await supabase.auth.verifyOtp({token_hash:data.token_hash,type:"magiclink"});
+      if(verifyError)throw verifyError;
+    }catch(err){
+      setError(err instanceof Error?err.message:"Non è stato possibile accedere. Riprova.");
+    }finally{
+      setBusy(false);setPin("");
+    }
   }
-  return <main className="auth-screen"><section className="auth-card"><div className="auth-brand-mark">▲</div><div className="eyebrow">DREAM · PLAN · ACHIEVE</div><h1>Personal Dashboard</h1><p className="auth-intro">Il tuo spazio personale per organizzare obiettivi, studio, sport e crescita.</p><div className="auth-tabs"><button className={mode==="login"?"selected":""} onClick={()=>{setMode("login");setMessage("");setError("");}}>Accedi</button><button className={mode==="signup"?"selected":""} onClick={()=>{setMode("signup");setMessage("");setError("");}}>Crea account</button></div><form onSubmit={submit}><label>Email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="nome@email.com"/></label><label>Password<input type="password" autoComplete={mode==="signup"?"new-password":"current-password"} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Almeno 8 caratteri"/></label><button className="primary full" disabled={busy}>{busy?"Attendi…":mode==="login"?"Accedi alla dashboard":"Crea il mio account"}</button></form>{error&&<div className="auth-message error">{error}</div>}{message&&<div className="auth-message success">{message}</div>}<p className="auth-footnote">I tuoi dati sono privati e accessibili solo dal tuo account. Usa una password personale e non condividerla.</p></section></main>;
+  return <main className="auth-screen"><section className="auth-card"><div className="auth-brand-mark">▲</div><div className="eyebrow">DREAM · PLAN · ACHIEVE</div><h1>Personal Dashboard</h1><p className="auth-intro">Il tuo spazio personale per organizzare obiettivi, studio, sport e crescita.</p><form onSubmit={submit}><label>PIN personale<input type="password" inputMode="text" autoComplete="current-password" minLength={1} required value={pin} onChange={e=>setPin(e.target.value)} placeholder="Inserisci il tuo PIN"/></label><button className="primary full" disabled={busy}>{busy?"Verifica in corso…":"Accedi alla dashboard"}</button></form>{error&&<div className="auth-message error">{error}</div>}<p className="auth-footnote">Accesso privato. Non condividere il tuo PIN con altre persone.</p></section></main>;
 }
